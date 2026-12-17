@@ -25,6 +25,7 @@
 ---
 
 ## Install & Import
+
 ```bash
 npm install mzrjs
 ```
@@ -32,179 +33,309 @@ npm install mzrjs
 ```js
 // CommonJS
 const mzr = require('mzrjs');
+const { ms, retry, slugify, AntiCrash } = require('mzrjs');
 
-// ES Modules & Subpath imports
-import { ms, retry, slugify, TTLCache } from 'mzrjs';
+// ES Modules & Subpaths
+import mzr, { ms, retry, slugify, TTLCache } from 'mzrjs';
 import { ms, timestamp } from 'mzrjs/time';
 import { pick, get, set } from 'mzrjs/object';
 ```
 
-> **Subpaths available:** `mzrjs/time`, `mzrjs/async`, `mzrjs/string`, `mzrjs/math`, `mzrjs/object` &middot; **CLI:** `npx mzrjs --help` &middot; **Docs:** [js.mzrdev.com](https://js.mzrdev.com/)
+Subpaths: `mzrjs/time`, `mzrjs/async`, `mzrjs/string`, `mzrjs/math`, `mzrjs/object` · CLI: `npx mzrjs --help` · Docs: [js.mzrdev.com](https://js.mzrdev.com/)
 
----
-
-## Quick Reference
-Click any category below to view examples and options.
-
-<details open>
-<summary><strong>Time, Async &amp; Rate Control</strong> - <code>ms</code>, <code>timestamp</code>, <code>timeAgo</code>, <code>wait</code>, <code>retry</code>, <code>withTimeout</code>, <code>debounce</code>, <code>throttle</code>, <code>mapLimit</code>, <code>Cooldown</code>, <code>TTLCache</code>, <code>RateLimiter</code></summary>
-
-| API | Description | Example |
-|---|---|---|
-| `ms(val, opts?)` | Parse or format durations (`en` / `tr`) | `mzr.ms('1h 30m')` → `5400000` |
-| `timestamp(ms?, style?)` | Unix seconds or Discord `<t:...:style>` | `mzr.timestamp(Date.now(), 'R')` |
-| `timeAgo(date, lang?)` | Human-readable relative time (`en` / `tr`) | `mzr.timeAgo(Date.now() - 120000)` → `'2 minutes ago'` |
-| `wait(duration)` | Async sleep (`ms` number or duration string) | `await mzr.wait('500ms')` |
-| `retry(fn, opts?)` | Retry sync/async calls with backoff | `await mzr.retry(fn, { attempts: 3, delay: '200ms', backoff: 2 })` |
-| `withTimeout(p, dur, msg?)` | Reject promise if it exceeds duration | `await mzr.withTimeout(task, '5s')` |
-| `debounce(fn, delay)` | Delay execution until calls settle (`.cancel()`) | `const d = mzr.debounce(fn, '300ms')` |
-| `throttle(fn, delay)` | Limit execution frequency | `const t = mzr.throttle(fn, '1s')` |
-| `mapLimit(arr, n, fn)` | Run async mapper with max concurrency | `await mzr.mapLimit(urls, 3, fetchUrl)` |
-| `Cooldown` | In-memory key cooldown tracker | `const cd = new mzr.Cooldown('10s')` |
-| `TTLCache` | In-memory cache with TTL & LRU `maxSize` | `const cache = new mzr.TTLCache('5m', 500)` |
-| `RateLimiter` | Sliding-window rate limiter | `const rl = new mzr.RateLimiter(5, '1m')` |
+# Features
 
 ```js
-// ms() examples
-mzr.ms('1.5m') // 90000
-mzr.ms('1y', { accurateYear: true }) // 31556952000
-mzr.ms(90300) // '1 minute 30 seconds'
-mzr.ms(90300, { short: true }) // '1m 30s'
-mzr.ms(2682061000, { short: true, largest: 2 }) // '31d 1h'
-mzr.ms(90300, { lang: 'tr', short: true }) // '1dk 30sn'
+const mzr = require('mzrjs');
+const { AntiCrash } = require('mzrjs');
 
-// timestamp() examples
-mzr.timestamp(1706218589689) // 1706218589
-mzr.timestamp(1706218589689, 'R') // '<t:1706218589:R>' (styles: t, T, d, D, f, F, R)
+mzr.version // '1.2.1'
 
-// Cooldown, TTLCache & RateLimiter
-const cd = new mzr.Cooldown('10s');
-cd.set('user_1'); cd.has('user_1'); cd.remaining('user_1');
+// Time & Async
+mzr.ms('1h 30m') // 5400000 (supports EN & TR)
+mzr.timestamp(Date.now(), 'R') // '<t:1706218589:R>'
+mzr.timeAgo(Date.now() - 120000) // '2 minutes ago' (EN & TR)
+await mzr.wait('500ms') // Async sleep
+await mzr.retry(fn, { attempts: 3, delay: '200ms' }) // Auto-retry
+new mzr.Cooldown('10s') // Key cooldown tracker
+new mzr.TTLCache('5m', 500) // In-memory TTL + LRU cache
+new mzr.RateLimiter(5, '1m') // Sliding-window rate limiter
 
-const cache = new mzr.TTLCache('5m', 100);
-cache.set('key', { ok: true }).get('key');
+// Strings, Validation & HTML
+mzr.slugify('Şeker Portakalı 2026!') // 'seker-portakali-2026'
+mzr.mask('mzrdev@custom.io') // 'mz****@custom.io'
+mzr.similarity('hello', 'hallo') // 0.8
+mzr.progressBar(45, 100) // '███████░░░░░░░░ 45%'
+mzr.isEmail('dev@example.com') // true
 
-const limiter = new mzr.RateLimiter(5, '1m', { maxKeys: 10000 });
+// Math, Bytes & Colors
+mzr.calculate(20, 200) // 10
+mzr.shortNumber(112394) // '112.39K'
+mzr.formatBytes(1048576) // '1 MB'
+mzr.rgbToHex(255, 136, 0) // '#ff8800'
+
+// Objects, Arrays & Env
+mzr.get(user, 'profile.tags[0]', 'none') // Safe nested read
+mzr.paginate(items, 2, 10) // Paginated slice + metadata
+mzr.parseEnv('PORT=3000') // { PORT: '3000' }
+
+// Security, Node.js & Discord
+mzr.generatePassword({ length: 16, numbers: true }) // Secure password
+mzr.generateCode({ length: 16, range: 4 }) // 'UHAP-SAQX-ZNVT-QWJS'
+mzr.uuid() // RFC 4122 v4 UUID
+new AntiCrash().start() // Prevents unhandled errors from crashing
+mzr.analyzeModuleUsage() // Finds used and unused modules
+mzr.tdk('kelime') // Turkish TDK dictionary lookup
+```
+
+If you have any questions, you can join our [Discord server](https://discord.gg/ktVdQYrtXF).
+
+# Examples
+
+## Time & Duration
+
+```js
+const { ms, timestamp, timeAgo } = require('mzrjs'); // or 'mzrjs/time'
+
+// EN units: ms, s, m, h, d, w, mo, y
+// TR units: ms, sn, dk, sa, g, hf, ay, y
+ms('1.5m') // 90000
+ms('1h 30m 10s') // 5410000
+ms('1sa 30dk') // 5400000
+ms('1y', { accurateYear: true }) // 31556952000
+
+ms(90300) // '1 minute 30 seconds'
+ms(90300, { short: true }) // '1m 30s'
+ms(90300, { lang: 'tr' }) // '1 dakika 30 saniye'
+ms(90300, { lang: 'tr', short: true }) // '1dk 30sn'
+ms(90300, { units: ['ms', 's', 'm'] }) // '1 minute 30 seconds 300 milliseconds'
+ms(2682061000, { short: true, largest: 2 }) // '31d 1h'
+
+// Unix seconds & Discord timestamps (styles: t, T, d, D, f, F, R)
+timestamp(1706218589689) // 1706218589
+timestamp(1706218589689, 'R') // '<t:1706218589:R>'
+
+// Relative time (EN & TR)
+timeAgo(Date.now() - 120000) // '2 minutes ago'
+timeAgo(Date.now() - 120000, 'tr') // '2 dakika önce'
+```
+
+## Async, Cache & Rate Control
+
+```js
+const {
+  wait, retry, withTimeout, debounce, throttle, mapLimit,
+  Cooldown, TTLCache, RateLimiter
+} = require('mzrjs'); // or 'mzrjs/async'
+
+await wait('500ms'); // or wait(500)
+
+const data = await retry(() => fetchData(), {
+  attempts: 3, // default: 3
+  delay: '200ms', // default: 0
+  backoff: 2 // exponential multiplier, default: 1
+});
+
+const result = await withTimeout(longTask(), '5s', 'Timed out');
+
+const onInput = debounce((q) => search(q), '300ms');
+onInput.cancel(); // cancel pending call
+
+const onClick = throttle(() => submit(), '1s');
+const responses = await mapLimit(urls, 3, (url) => fetch(url));
+
+// Per-key cooldown tracker
+const cd = new Cooldown('10s');
+cd.set('user_1');
+cd.has('user_1'); // true
+cd.remaining('user_1'); // remaining ms
+
+// In-memory cache with TTL & LRU eviction (maxSize: 500)
+const cache = new TTLCache('5m', 500);
+cache.set('session:1', { role: 'admin' }).get('session:1');
+
+// Sliding-window rate limiter (default maxKeys: 10000)
+const limiter = new RateLimiter(5, '1m', { maxKeys: 10000 });
 const { allowed, remaining, resetIn } = limiter.consume('ip_1');
 ```
 
-</details>
-
-<details>
-<summary><strong>String, Validation &amp; HTML</strong> - <code>slugify</code>, <code>camelCase</code>, <code>pascalCase</code>, <code>snakeCase</code>, <code>kebabCase</code>, <code>similarity</code>, <code>capitalize</code>, <code>truncate</code>, <code>mask</code>, <code>splitMessage</code>, <code>progressBar</code>, <code>isEmail</code>, <code>isUrl</code>, <code>escapeHtml</code>, <code>unescapeHtml</code>, <code>stripHtml</code></summary>
-
-| API | Description | Example |
-|---|---|---|
-| `slugify(str)` | URL-friendly slug (normalizes accents) | `mzr.slugify('Hello World 2026!')` → `'hello-world-2026'` |
-| `camelCase(str)` | Convert to camelCase | `mzr.camelCase('hello_world-app')` → `'helloWorldApp'` |
-| `pascalCase(str)` | Convert to PascalCase | `mzr.pascalCase('hello_world')` → `'HelloWorld'` |
-| `snakeCase(str)` | Convert to snake_case | `mzr.snakeCase('helloWorld')` → `'hello_world'` |
-| `kebabCase(str)` | Convert to kebab-case | `mzr.kebabCase('helloWorld')` → `'hello-world'` |
-| `similarity(a, b, opts?)` | Levenshtein similarity score (`0` to `1`) | `mzr.similarity('hello', 'hallo')` → `0.8` |
-| `capitalize(str, locale?)` | Uppercase first character | `mzr.capitalize('hello')` → `'Hello'` |
-| `truncate(str, len?, suffix?)` | Truncate text cleanly | `mzr.truncate('Hello world', 8)` → `'Hello...'` |
-| `mask(str, optsOrStart?, end?, char?)` | Mask emails (any domain) or strings | `mzr.mask('mzrdev@custom.io')` → `'mz****@custom.io'` |
-| `splitMessage(str, opts?)` | Split long text without breaking lines | `mzr.splitMessage(text, { maxLength: 2000 })` |
-| `progressBar(cur, total, opts?)` | Render text progress bar | `mzr.progressBar(45, 100)` → `'███████░░░░░░░░ 45%'` |
-| `isEmail(str)` / `isUrl(str)` | Validate email / HTTP(S) URL | `mzr.isEmail('dev@example.com')` → `true` |
-| `escapeHtml` / `unescapeHtml` / `stripHtml` | Sanitize, decode, or strip HTML | `mzr.stripHtml('<p>Hello</p>')` → `'Hello'` |
-
-</details>
-
-<details>
-<summary><strong>Math, Stats, Bytes &amp; Colors</strong> - <code>calculate</code>, <code>random</code>, <code>clamp</code>, <code>round</code>, <code>sum</code>, <code>average</code>, <code>min</code>, <code>max</code>, <code>median</code>, <code>shortNumber</code>, <code>formatNumber</code>, <code>formatBytes</code>, <code>parseBytes</code>, <code>randomHex</code>, <code>hexToRgb</code>, <code>rgbToHex</code></summary>
-
-| API | Description | Example |
-|---|---|---|
-| `calculate(a, b)` | Percentage of `a` in `b` | `mzr.calculate(20, 200)` → `10` |
-| `random(min, max)` | Inclusive random integer | `mzr.random(5, 10)` → `7` |
-| `clamp(val, min, max)` | Clamp number within bounds | `mzr.clamp(150, 0, 100)` → `100` |
-| `round(val, decimals?)` | Precision-safe decimal rounding | `mzr.round(0.1 + 0.2, 2)` → `0.3` |
-| `sum` / `average` / `min` / `max` / `median` | Numeric array statistics | `mzr.median([10, 2, 6])` → `6` |
-| `shortNumber(n, locale?)` | Compact number notation | `mzr.shortNumber(112394)` → `'112.39K'` |
-| `formatNumber(n)` | Dot-separated thousands | `mzr.formatNumber(12381248125)` → `'12.381.248.125'` |
-| `formatBytes(b, dec?)` | Bytes to readable size | `mzr.formatBytes(1048576)` → `'1 MB'` |
-| `parseBytes(str)` | Size string to bytes | `mzr.parseBytes('10 MB')` → `10485760` |
-| `randomHex()` | Random `#rrggbb` color | `mzr.randomHex()` → `'#3a9f1c'` |
-| `hexToRgb(hex)` / `rgbToHex(r, g, b)` | Convert between HEX and RGB | `mzr.rgbToHex(255, 136, 0)` → `'#ff8800'` |
-
-</details>
-
-<details>
-<summary><strong>Objects, Arrays &amp; Env</strong> - <code>get</code>, <code>set</code>, <code>pick</code>, <code>omit</code>, <code>groupBy</code>, <code>unique</code>, <code>chunk</code>, <code>shuffle</code>, <code>randomItem</code>, <code>weightedRandom</code>, <code>paginate</code>, <code>deepClone</code>, <code>deepMerge</code>, <code>safeJsonParse</code>, <code>parseEnv</code>, <code>loadEnv</code></summary>
-
-| API | Description | Example |
-|---|---|---|
-| `get(obj, path, fallback?)` | Safe nested dot/bracket read | `mzr.get(user, 'profile.tags[0]', 'none')` |
-| `set(obj, path, value)` | Safe nested dot/bracket write | `mzr.set(cfg, 'server.port', 3000)` |
-| `pick(obj, keys)` / `omit(obj, keys)` | Select or exclude object keys | `mzr.omit(user, ['password'])` |
-| `groupBy(arr, keyOrFn)` | Group array items | `mzr.groupBy(items, 'category')` |
-| `unique(arr, keyOrFn?)` | Deduplicate primitives or objects | `mzr.unique(users, 'id')` |
-| `chunk(arr, size)` | Split array into chunks | `mzr.chunk([1, 2, 3, 4], 2)` → `[[1, 2], [3, 4]]` |
-| `shuffle(arr)` / `randomItem(arr)` | Non-mutating shuffle / random pick | `mzr.randomItem(['a', 'b', 'c'])` |
-| `weightedRandom(items)` | Weighted random selection | `mzr.weightedRandom([{ item: 'A', weight: 80 }, { item: 'B', weight: 20 }])` |
-| `paginate(arr, page?, perPage?)` | Paginate array with metadata | `mzr.paginate(list, 2, 10)` |
-| `deepClone(val)` / `deepMerge(t, ...s)` | Deep copy & prototype-safe merge | `mzr.deepMerge(defaults, userConfig)` |
-| `safeJsonParse(str, fallback?)` | Non-throwing `JSON.parse` | `mzr.safeJsonParse(raw, {})` |
-| `parseEnv(str)` / `loadEnv(path?, opts?)` | Parse or load `.env` without `dotenv` | `mzr.loadEnv('.env')` |
-
-</details>
-
-<details>
-<summary><strong>Security &amp; Generators</strong> - <code>generatePassword</code>, <code>generateCode</code>, <code>uuid</code>, <code>hash</code></summary>
-
-| Option (`generatePassword` / `generateCode`) | Description | Default |
-|---|---|---|
-| `length` | Output character length | `15` / `16` |
-| `range` *(code only)* | Group interval length | `4` |
-| `symbol` *(code only)* | Group separator | `'-'` |
-| `numbers` | Include digits `0-9` | `false` |
-| `lowercase` / `uppercase` | Include `a-z` / `A-Z` | `true` / `true` |
-| `symbols` *(password only)* | Boolean or custom symbol string | `false` |
-| `excludeSimilarCharacters` | Exclude `i, l, L, I, |, `, o, O, 0` | `false` |
-| `allLowercase` / `allUppercase` | Force entire output casing | `false` / `false` (`true` in code) |
+## Strings, Validation & HTML
 
 ```js
-mzr.generatePassword({ length: 16, numbers: true, symbols: true });
-mzr.generateCode({ length: 16, range: 4, numbers: true }); // 'AHE7-7FEX-1DWG-6PHQ'
-mzr.uuid(); // RFC 4122 v4 UUID
-mzr.hash('mzrjs', 'sha256'); // SHA-256 hex digest (Node.js)
+const {
+  slugify, camelCase, pascalCase, snakeCase, kebabCase,
+  capitalize, truncate, similarity, mask,
+  splitMessage, progressBar, isEmail, isUrl,
+  escapeHtml, unescapeHtml, stripHtml
+} = require('mzrjs'); // or 'mzrjs/string'
+
+slugify('Şeker Portakalı 2026!'); // 'seker-portakali-2026'
+camelCase('hello_world-app'); // 'helloWorldApp'
+pascalCase('hello_world-app'); // 'HelloWorldApp'
+snakeCase('helloWorldApp'); // 'hello_world_app'
+kebabCase('helloWorldApp'); // 'hello-world-app'
+capitalize('istanbul', 'tr-TR'); // 'İstanbul'
+truncate('Merhaba dünya', 10); // 'Merhaba...'
+
+// Levenshtein similarity (0 to 1)
+similarity('hello', 'hallo'); // 0.8
+similarity('Hello', 'hello', { caseSensitive: false }); // 1
+
+// Mask emails (any domain) or general strings
+mask('mzrdev@custom.io'); // 'mz****@custom.io'
+mask('mzrdev@custom.io', { start: 1, char: '#' }); // 'm#####@custom.io'
+mask('1234567890', 2, 2); // '12******90'
+
+// Messaging & progress bar
+splitMessage('aaa\nbbb\nccc', { maxLength: 7, char: '\n' }); // ['aaa\nbbb', 'ccc']
+progressBar(45, 100); // '███████░░░░░░░░ 45%'
+
+// Validation & HTML
+isEmail('dev@example.com'); // true
+isUrl('https://js.mzrdev.com'); // true
+escapeHtml('<script>"hi"</script>'); // '&lt;script&gt;&quot;hi&quot;&lt;/script&gt;'
+unescapeHtml('&lt;b&gt;Hi&lt;/b&gt;'); // '<b>Hi</b>'
+stripHtml('<p>Hello <b>world</b></p>'); // 'Hello world'
 ```
 
-</details>
-
-<details>
-<summary><strong>Node.js, Discord &amp; Regional Tools</strong> - <code>AntiCrash</code>, <code>analyzeModuleUsage</code>, <code>mcmotd</code>, <code>tdk</code></summary>
-
-#### AntiCrash
-Catches `uncaughtException`, `unhandledRejection`, `uncaughtExceptionMonitor`, and `warning` so your app stays online.
-- Works out of the box with zero dependencies (`new mzr.AntiCrash().start()`).
-- Optional `ansi-colors` for colored logs (`npm i ansi-colors`) and `discord.js` for webhook embeds (`npm i discord.js`).
+## Math, Bytes & Colors
 
 ```js
-const { AntiCrash } = require('mzrjs');
+const {
+  calculate, random, clamp, round,
+  sum, average, min, max, median,
+  shortNumber, formatNumber, formatBytes, parseBytes,
+  randomHex, hexToRgb, rgbToHex
+} = require('mzrjs'); // or 'mzrjs/math'
 
-const guard = new AntiCrash().start(); // Console logging only (call guard.stop() to detach listeners)
-new AntiCrash({ onError: (err, source) => myLogger(source, err) }).start(); // Custom error callback
-new AntiCrash({ url: 'DISCORD_WEBHOOK_URL' }).setHide().start(); // Console + Webhook
-new AntiCrash({ url: 'DISCORD_WEBHOOK_URL' }).setHide('console').setShow('webhook').start(); // Webhook only
+calculate(20, 200); // 10 (percentage of 20 in 200)
+random(5, 10); // inclusive random integer between 5 and 10
+clamp(150, 0, 100); // 100
+round(0.1 + 0.2, 2); // 0.3
+
+sum([1, 2, 3, 4]); // 10
+average([2, 4, 6]); // 4
+min([5, 1, 9]); // 1
+max([5, 1, 9]); // 9
+median([10, 2, 6]); // 6
+
+shortNumber(112394); // '112.39K'
+formatNumber(12381248125); // '12.381.248.125'
+formatBytes(1048576); // '1 MB'
+parseBytes('10 MB'); // 10485760
+
+randomHex(); // '#3a9f1c'
+hexToRgb('#ff8800'); // { r: 255, g: 136, b: 0 }
+rgbToHex(255, 136, 0); // '#ff8800'
+rgbToHex({ r: 0, g: 170, b: 255 }); // '#00aaff'
 ```
 
-#### Analyze Module Usage &amp; Minecraft
+## Objects, Arrays & Env
+
 ```js
-const usages = mzr.analyzeModuleUsage(); // { usedModules, hiddenModules, unusedModules, hiddenUnusedModules }
-mzr.mcmotd('play.example.net'); // Minecraft server banner URL
+const {
+  get, set, pick, omit, deepClone, deepMerge,
+  groupBy, unique, chunk, shuffle, randomItem, weightedRandom, paginate,
+  safeJsonParse, parseEnv, loadEnv
+} = require('mzrjs'); // all except loadEnv also in 'mzrjs/object'
+
+const user = { profile: { tags: ['js', 'node'] }, password: 'secret' };
+
+get(user, 'profile.tags[0]', 'none'); // 'js'
+set(user, 'profile.role', 'admin'); // safely sets nested path
+pick(user, ['profile']); // { profile: { tags: ['js', 'node'], role: 'admin' } }
+omit(user, ['password']); // { profile: { tags: ['js', 'node'], role: 'admin' } }
+
+const copy = deepClone(user);
+const merged = deepMerge({ a: { x: 1 } }, { a: { y: 2 } }); // { a: { x: 1, y: 2 } }
+
+groupBy([{ role: 'admin' }, { role: 'user' }], 'role');
+unique([{ id: 1 }, { id: 1 }, { id: 2 }], 'id'); // [{ id: 1 }, { id: 2 }]
+chunk([1, 2, 3, 4, 5], 2); // [[1, 2], [3, 4], [5]]
+shuffle([1, 2, 3, 4]); // non-mutating random order
+randomItem(['a', 'b', 'c']); // random element
+weightedRandom([{ item: 'Common', weight: 80 }, { item: 'Rare', weight: 20 }]);
+
+paginate([1, 2, 3, 4, 5], 2, 2);
+// { items: [3, 4], page: 2, perPage: 2,
+//   totalItems: 5, totalPages: 3, hasNext: true, hasPrev: true }
+
+safeJsonParse('invalid', { ok: false }); // { ok: false }
+parseEnv('PORT=3000\nHOST=localhost # comment'); // { PORT: '3000', HOST: 'localhost' }
+loadEnv('.env', { override: false }); // Node.js: populates process.env
 ```
 
-#### TDK Word Lookup *(Turkish)*
+## Security & Generators
+
 ```js
-mzr.tdk('kelime').then((res) => {
-  console.log(res); // { onay: true, not: null, kelime: 'kelime', ilkHarf: 'k', sonHarf: 'e', lisan: 'Arapça kelime' }
-});
+const { generatePassword, generateCode, uuid, hash } = require('mzrjs');
+
+// generatePassword defaults:
+// { length: 15, numbers: false, symbols: false, lowercase: true,
+//   uppercase: true, excludeSimilarCharacters: false,
+//   allLowercase: false, allUppercase: false }
+generatePassword(); // 'uHApSAqxZnVTQwJ'
+generatePassword({ length: 16, numbers: true, symbols: true });
+generatePassword({ length: 8, numbers: true, lowercase: false, uppercase: false });
+generatePassword({ length: 16, excludeSimilarCharacters: true, allLowercase: true });
+
+// generateCode defaults:
+// { length: 16, range: 4, symbol: '-', numbers: false,
+//   lowercase: true, uppercase: true, allUppercase: true }
+generateCode(); // 'UHAP-SAQX-ZNVT-QWJS'
+generateCode({ length: 16, range: 4, numbers: true }); // 'AHE7-7FEX-1DWG-6PHQ'
+generateCode({ length: 8, range: 2, symbol: '/', allLowercase: true }); // 'as/ws/oy/ku'
+
+uuid(); // '550e8400-e29b-41d4-a716-446655440000' (RFC 4122 v4)
+hash('mzrjs', 'sha256'); // Node.js: SHA-256 hex digest
 ```
 
-</details>
+## Node.js, Discord & TDK
 
----
+```js
+const { AntiCrash, analyzeModuleUsage, mcmotd, tdk } = require('mzrjs');
 
-If you have any questions or feedback, join our [Discord server](https://discord.gg/ktVdQYrtXF).
+// AntiCrash: catches uncaughtException, unhandledRejection, warning
+// Zero deps for console / onError; optional ansi-colors & discord.js
+const guard = new AntiCrash().start(); // console logging only
+new AntiCrash({ onError: (err, src) => myLogger(src, err) }).start();
+new AntiCrash({ url: 'DISCORD_WEBHOOK_URL' }).setShow().start(); // console + webhook
+new AntiCrash({ url: 'DISCORD_WEBHOOK_URL' })
+  .setHide('console')
+  .setShow('webhook')
+  .start(); // webhook only
+guard.stop(); // detach process listeners
+
+// Scan project dependencies (CJS & ESM, zero external deps)
+const usages = analyzeModuleUsage();
+// { usedModules, hiddenModules, unusedModules, hiddenUnusedModules }
+
+// Minecraft server banner URL
+mcmotd('play.example.net');
+// 'http://status.mclive.eu/play.example.net/play.example.net/25565/banner.png'
+
+// Turkish TDK word lookup (sozluk.gov.tr)
+const res = await tdk('kelime');
+// { onay: true, not: null, kelime: 'kelime',
+//   ilkHarf: 'k', sonHarf: 'e', lisan: 'Arapça kelime' }
+```
+
+## CLI
+
+```bash
+npx mzrjs --help
+npx mzrjs analyze            # find used & unused dependencies
+npx mzrjs pass 20            # generate 20-char password
+npx mzrjs code 16 4          # grouped code (e.g. AHE7-7FEX-1DWG-6PHQ)
+npx mzrjs uuid               # RFC 4122 v4 UUID
+npx mzrjs ms "1h 30m"        # 5400000
+npx mzrjs timestamp R        # <t:...:R>
+npx mzrjs hash sha256 hello  # SHA-256 hex digest
+```
+
+
+## Contact & Support
+
+Full documentation: [js.mzrdev.com](https://js.mzrdev.com/) &middot; Support: [Discord server](https://discord.gg/ktVdQYrtXF)
+
+[![Discord Server](https://api.weblutions.com/discord/invite/ktVdQYrtXF)](https://discord.gg/ktVdQYrtXF)
