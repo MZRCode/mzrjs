@@ -1,3 +1,3 @@
-const { version } = require('mzrdjs');
+const { version } = require('mzrjs');
 
-console.log(version); // v1.1.0
+console.log(version);

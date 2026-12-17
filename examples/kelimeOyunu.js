@@ -1,10 +1,10 @@
-const { tdk } = require('mzrdjs');
+const { tdk } = require('mzrjs');
 
 tdk('kelime').then((veri) => {
-    console.log(veri.onay); // true
-    console.log(veri.not); // null
-    console.log(veri.kelime); // kelime
-    console.log(veri.ilkHarf); // k
-    console.log(veri.sonHarf); // e
-    console.log(veri.lisan); // Arapça kelime
+    console.log(veri.onay);
+    console.log(veri.not);
+    console.log(veri.kelime);
+    console.log(veri.ilkHarf);
+    console.log(veri.sonHarf);
+    console.log(veri.lisan);
 });

@@ -1,8 +1,251 @@
+'use strict';
+
+let randomIndex;
+let randomBytes;
+
+function getRandomBytes(size) {
+  if (typeof globalThis !== 'undefined' && globalThis.crypto && typeof globalThis.crypto.getRandomValues === 'function') {
+    const buf = new Uint8Array(size);
+
+    globalThis.crypto.getRandomValues(buf);
+    return buf;
+  };
+
+  return require('crypto').randomBytes(size);
+}
+
+function randomValue() {
+  if (randomIndex === undefined || randomIndex >= randomBytes.length) {
+    randomIndex = 0;
+    randomBytes = getRandomBytes(256);
+  };
+
+  const result = randomBytes[randomIndex];
+  randomIndex += 1;
+
+  return result;
+}
+
+function randomNumber(max) {
+  let rand = randomValue();
+
+  while (rand >= 256 - (256 % max)) {
+    rand = randomValue();
+  }
+
+  return rand % max;
+}
+
+function generate(length, words) {
+  let password = '';
+  const poolLength = words.length;
+
+  for (let i = 0; i < length; i++) {
+    password += words[randomNumber(poolLength)];
+  }
+
+  return password;
+}
+
+const s = 1000;
+const m = s * 60;
+const h = m * 60;
+const d = h * 24;
+const w = d * 7;
+const mo = d * 30;
+const y = d * 365;
+const yAccurate = d * 365.2425;
+
+const DEFAULT_UNITS = [
+  'y', 'year', 'years', 'yr', 'yrs', 'yıl', 'yil',
+  'mo', 'month', 'months', 'ay',
+  'w', 'week', 'weeks', 'hafta', 'hf',
+  'd', 'day', 'days', 'gün', 'gun', 'g',
+  'h', 'hour', 'hours', 'saat', 'sa',
+  'm', 'minute', 'minutes', 'dakika', 'dk',
+  's', 'second', 'seconds', 'saniye', 'sn',
+  'ms', 'millisecond', 'milliseconds', 'milisaniye',
+];
+
+const UNIT_ALTS = 'milliseconds?|milisaniye?|msecs?|ms|seconds?|saniye?|secs?|sn|minutes?|dakika?|mins?|dk|hours?|saat?|hrs?|sa|days?|gün?|gun?|gn|weeks?|hafta?|hf|months?|month|mo|ay|years?|yıl?|yil?|yrs?|yr|s|m|h|d|g|w|y';
+const UNIT_TOKEN_REGEX = new RegExp(`^(-?(?:\\d+)?\\.?\\d+)\\s*(${UNIT_ALTS})?$`, 'i');
+const MULTI_UNIT_REGEX = new RegExp(`(-?(?:\\d+)?\\.?\\d+)\\s*(${UNIT_ALTS})`, 'gi');
+
+function parseUnitMultiplier(type, options = {}) {
+  switch (type) {
+    case 'years':
+    case 'year':
+    case 'yıl':
+    case 'yil':
+    case 'yrs':
+    case 'yr':
+    case 'y':
+      return options.accurateYear ? yAccurate : y;
+    case 'months':
+    case 'month':
+    case 'mo':
+    case 'ay':
+      return mo;
+    case 'weeks':
+    case 'hafta':
+    case 'week':
+    case 'hf':
+    case 'w':
+      return w;
+    case 'days':
+    case 'day':
+    case 'gün':
+    case 'gun':
+    case 'gn':
+    case 'd':
+    case 'g':
+      return d;
+    case 'hours':
+    case 'hour':
+    case 'saat':
+    case 'hrs':
+    case 'hr':
+    case 'sa':
+    case 'h':
+      return h;
+    case 'minutes':
+    case 'minute':
+    case 'dakika':
+    case 'mins':
+    case 'min':
+    case 'dk':
+    case 'm':
+      return m;
+    case 'seconds':
+    case 'second':
+    case 'saniye':
+    case 'secs':
+    case 'sec':
+    case 'sn':
+    case 's':
+      return s;
+    case 'milliseconds':
+    case 'millisecond':
+    case 'milisaniye':
+    case 'msecs':
+    case 'msec':
+    case 'ms':
+      return 1;
+    default:
+      return undefined;
+  }
+}
+
+function ayıkla(string, options = {}) {
+  string = String(string).trim();
+
+  if (string.length === 0 || string.length > 100) return undefined;
+
+  const singleMatch = UNIT_TOKEN_REGEX.exec(string);
+  if (singleMatch) {
+    const n = parseFloat(singleMatch[1]);
+    const type = (singleMatch[2] || 'ms').toLowerCase();
+    const mult = parseUnitMultiplier(type, options);
+
+    return mult !== undefined ? n * mult : undefined;
+  };
+
+  const tokens = [];
+  let matchedLength = 0;
+  let match;
+
+  MULTI_UNIT_REGEX.lastIndex = 0;
+
+  while ((match = MULTI_UNIT_REGEX.exec(string)) !== null) {
+    tokens.push(match);
+    matchedLength += match[0].length;
+  }
+
+  if (tokens.length > 1 && string.replace(/\s+/g, '').length === tokens.map((t) => t[0].replace(/\s+/g, '')).join('').length) {
+    let total = 0;
+
+    for (const token of tokens) {
+      const n = parseFloat(token[1]);
+      const type = token[2].toLowerCase();
+      const mult = parseUnitMultiplier(type, options);
+
+      if (mult === undefined || Number.isNaN(n)) return undefined;
+      total += n * mult;
+    }
+
+    return total;
+  };
+
+  return undefined;
+}
+
+function sEkle(count, nameTr, nameEn, lang) {
+  if (lang === 'en') return `${count} ${nameEn}${count !== 1 ? 's' : ''}`;
+
+  return `${count} ${nameTr}`;
+}
+
+function sEkleme(count, nameTr, nameEn, lang) {
+  if (lang === 'en') return `${count}${nameEn}`;
+
+  return `${count}${nameTr}`;
+}
+
+function formatDuration(msValue, lang, largest, units, isShort, hasCustomUnits) {
+  const msAbs = Math.abs(msValue);
+
+  if (largest === undefined) largest = Infinity;
+  if (units === undefined) units = DEFAULT_UNITS;
+
+  if (msAbs === 0) {
+    if (isShort) return '0ms';
+
+    return lang === 'en' ? '0 milliseconds' : '0 milisaniye';
+  };
+
+  const hasUnit = (aliases) => aliases.some((alias) => units.includes(alias));
+
+  let remaining = msAbs;
+  const parts = [];
+
+  const unitDefs = [
+    ...(hasCustomUnits ? [
+      { ms: y, aliases: ['y', 'year', 'years', 'yr', 'yrs', 'yıl', 'yil'], trLong: 'yıl', enLong: 'year', trShort: 'y', enShort: 'y' },
+      { ms: mo, aliases: ['mo', 'month', 'months', 'ay'], trLong: 'ay', enLong: 'month', trShort: 'ay', enShort: 'mo' },
+      { ms: w, aliases: ['w', 'week', 'weeks', 'hafta', 'hf'], trLong: 'hafta', enLong: 'week', trShort: 'hf', enShort: 'w' },
+    ] : []),
+    { ms: d, aliases: ['d', 'day', 'days', 'gün', 'gun', 'g'], trLong: 'gün', enLong: 'day', trShort: 'g', enShort: 'd' },
+    { ms: h, aliases: ['h', 'hour', 'hours', 'saat', 'sa'], trLong: 'saat', enLong: 'hour', trShort: 'sa', enShort: 'h' },
+    { ms: m, aliases: ['m', 'minute', 'minutes', 'dakika', 'dk'], trLong: 'dakika', enLong: 'minute', trShort: 'dk', enShort: 'm' },
+    { ms: s, aliases: ['s', 'second', 'seconds', 'saniye', 'sn'], trLong: 'saniye', enLong: 'second', trShort: 'sn', enShort: 's' },
+    { ms: 1, aliases: ['ms', 'millisecond', 'milliseconds', 'milisaniye'], trLong: 'milisaniye', enLong: 'millisecond', trShort: 'ms', enShort: 'ms' },
+  ];
+
+  for (const def of unitDefs) {
+    if (largest <= 0) break;
+    if (!hasUnit(def.aliases)) continue;
+
+    const count = def.ms === 1 ? remaining : Math.floor(remaining / def.ms);
+    if (count > 0) {
+      remaining = def.ms === 1 ? 0 : remaining % def.ms;
+      const formatted = isShort
+        ? sEkleme(count, def.trShort, def.enShort, lang)
+        : sEkle(count, def.trLong, def.enLong, lang);
+
+      parts.push(formatted);
+      largest--;
+    };
+  }
+
+  return parts.join(' ');
+}
+
+const DISCORD_TIMESTAMP_STYLES = new Set(['t', 'T', 'd', 'D', 'f', 'F', 'R']);
+
 module.exports = {
   calculate: function (value, value2) {
-    if (value2 === 0) {
-      throw new TypeError('Second value cannot be "0" for percentage calculation.');
-    }
+    if (value2 === 0) throw new TypeError('Second value cannot be "0" for percentage calculation.');
+
     return (value / value2) * 100;
   },
 
@@ -18,393 +261,127 @@ module.exports = {
   },
 
   mcmotd: function (ip) {
-    if (ip.length < 10) {
-      throw new Error("The typed Minecraft ip cannot be shorter than \"10\" characters.");
-    }
-    return `http://status.mclive.eu/${ip}/${ip}/25565/banner.png`
+    if (typeof ip !== 'string' || ip.length < 10) throw new Error('The typed Minecraft ip cannot be shorter than "10" characters.');
+
+    return `http://status.mclive.eu/${ip}/${ip}/25565/banner.png`;
   },
 
   formatNumber: function (number) {
-    const formattedNumber = number.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    const formattedNumber = number.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    if (formattedNumber.length > 21) throw new Error('The number is bigger than "21" digits!');
 
-    if (formattedNumber.length > 21) {
-      throw new Error("The number is bigger than \"21\" digits!");
-    } else {
-      return formattedNumber;
+    return formattedNumber;
+  },
+
+  get slashBuilder() {
+    return console.log(`▀████▄     ▄███▀  ██▀▀▀████  ██▀▀▀██▄   ╋ Proje: YouTube için Altyapı\n  ████    ████   █▀   ███    ██   ▀██▄  ╋ Sahip: MZR\n  █ ██   ▄█ ██   ▀   ███     ██   ▄██   ╋ Kanal: MZR Development\n  █  ██  █▀ ██      ███      ███████    ╋ Copyright (c) 2023-2024. All rights reserved.\n  █  ██▄█▀  ██     ███   ▄   ██  ██▄    ╋ Bu kod mzrdev'in mülkiyetindedir ve paylaşılamaz ve sahiplenilemez.\n  █  ▀██▀   ██    ███   ▄█   ██   ▀██▄  ╋ Daha fazla bilgi için bizimle iletişime geçin\n▄███▄ ▀▀  ▄████  ▄█████████  ███▄ ▄███▄ ╋ https://discord.gg/ktVdQYrtXF`);
+  },
+
+  timestamp: function (time = Date.now(), style) {
+    const rawMs = time instanceof Date ? time.getTime() : Number(time);
+    if (!Number.isFinite(rawMs)) throw new TypeError('Invalid date or timestamp value.');
+
+    const seconds = Math.floor(rawMs / 1000);
+
+    if (style !== undefined) {
+      if (!DISCORD_TIMESTAMP_STYLES.has(style)) throw new RangeError(`Invalid Discord timestamp style "${style}". Expected one of: t, T, d, D, f, F, R.`);
+
+      return `<t:${seconds}:${style}>`;
     };
+
+    return seconds;
   },
 
-  get slashBuilder() { // Only my youtube channel code you not use :)
-    return console.log(`▀████▄     ▄███▀  ██▀▀▀████  ██▀▀▀██▄   ╋ Proje: YouTube için Altyapı\n  ████    ████   █▀   ███    ██   ▀██▄  ╋ Sahip: MZR\n  █ ██   ▄█ ██   ▀   ███     ██   ▄██   ╋ Kanal: MZR Development\n  █  ██  █▀ ██      ███      ███████    ╋ Copyright (c) 2023-2024. All rights reserved.\n  █  ██▄█▀  ██     ███   ▄   ██  ██▄    ╋ Bu kod mzrdev'in mülkiyetindedir ve paylaşılamaz ve sahiplenilemez.\n  █  ▀██▀   ██    ███   ▄█   ██   ▀██▄  ╋ Daha fazla bilgi için bizimle iletişime geçin\n▄███▄ ▀▀  ▄████  ▄█████████  ███▄ ▄███▄ ╋ https://discord.gg/ktVdQYrtXF`)
-  },
-
-  timestamp: function (time) {
-    return parseInt(time / 1000);
-  },
-
-  ms: function (value, options) {
+  ms: function (value, options = {}) {
     options = options || {};
-    let type = typeof value;
-    let lang = options.lang || 'en';
-    let showMS = options.ms || false;
-    let largest = options.largest || Infinity;
-    let units = options.units || ['y', 'year', 'years', 'yr', 'yrs', 'mo', 'month', 'months', 'ay', 'w', 'week', 'weeks', 'hafta', 'hf', 'd', 'day', 'days', 'gün', 'g', 'h', 'hour', 'hours', 'saat', 'sa', 'm', 'minute', 'minutes', 'dakika', 'dk', 's', 'second', 'seconds', 'saniye', 'sn'];
+    const type = typeof value;
+    const lang = options.lang || 'en';
+    const largest = options.largest ?? Infinity;
+    const hasCustomUnits = Array.isArray(options.units);
+    const units = options.units || ['y', 'year', 'years', 'yr', 'yrs', 'mo', 'month', 'months', 'ay', 'w', 'week', 'weeks', 'hafta', 'hf', 'd', 'day', 'days', 'gün', 'g', 'h', 'hour', 'hours', 'saat', 'sa', 'm', 'minute', 'minutes', 'dakika', 'dk', 's', 'second', 'seconds', 'saniye', 'sn'];
 
-    if (largest < 1) {
-      throw new Error("The minimum 'largest' must be 1!");
-    };
+    if (largest < 1) throw new Error("The minimum 'largest' must be 1!");
 
-    if (type === 'string' && value.length > 0) {
-      return ayıkla(value)
-    } else if (type === 'number' && isFinite(value)) {
-      let shorts = options.short || false;
-      return shorts ? short(value, lang, largest, units) : long(value, lang, largest, units);
+    if (type === 'string' && value.length > 0) return ayıkla(value, options);
+    if (type === 'number' && Number.isFinite(value)) {
+      const shorts = options.short ?? false;
+
+      return formatDuration(value, lang, largest, units, shorts, hasCustomUnits);
     };
 
     throw new Error('value is not a non-empty string or a valid number! value = ' + JSON.stringify(value));
   },
 
-  generatePassword: function (options) {
-    let length = options.length ? parseFloat(options.length) : 15;
-    const type = typeof length;
-    let number = options.numbers || false;
-    let lowercase = options.lowercase || true;
-    let uppercase = options.uppercase || true;
-    let symbol = options.symbols || false;
-    let excludeSimilarCharacter = options.excludeSimilarCharacters || false;
-    let allLowercase = options.allLowercase || false;
-    let allUppercase = options.allUppercase || false;
+  generatePassword: function (options = {}, _minLength = 2) {
+    options = options || {};
+    const length = options.length !== undefined ? parseFloat(options.length) : 15;
+    const number = options.numbers ?? false;
+    const lowercase = options.lowercase ?? true;
+    const uppercase = options.uppercase ?? true;
+    const symbol = options.symbols ?? false;
+    const excludeSimilarCharacter = options.excludeSimilarCharacters ?? false;
+    const allLowercase = options.allLowercase ?? false;
+    const allUppercase = options.allUppercase ?? false;
 
-    let lowercases = 'abcdefghijklmnopqrstuvwxyz';
-    let uppercases = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    let numbers = '0123456789';
-    let symbols = '!@#$%^&*()+_-=}{[]|:;"/?.><,`~';
-    let excludeSimilarCharacters = /[ilLI|`oO0]/g;
+    const lowercases = 'abcdefghijklmnopqrstuvwxyz';
+    const uppercases = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const numbers = '0123456789';
+    const symbols = '!@#$%^&*()+_-=}{[]|:;"/?.><,`~';
+    const excludeSimilarCharacters = /[ilLI|`oO0]/g;
 
-    if (!length || length < 2) {
-      throw new Error("The password length must be at least 2 character long.");
-    };
+    if (!Number.isFinite(length)) throw new Error('Password length is not a non-empty string or a valid number!');
+    if (length < _minLength) throw new Error(`The password length must be at least ${_minLength} character long.`);
 
-    if (type === 'number' && isFinite(length)) {
-      let words = '';
+    let words = '';
+    if (number) words += numbers;
+    if (lowercase) words += lowercases;
+    if (uppercase) words += uppercases;
 
-      if (number) {
-        words += numbers;
-      };
+    if (symbol) words += typeof symbol === 'string' ? symbol : symbols;
+    if (!words) throw new TypeError('At least one rule for pools must be true.');
+    if (allLowercase && allUppercase) throw new TypeError('Are you serious? Just activate either All Lowercase or All Uppercase');
 
-      if (lowercase) {
-        words += lowercases;
-      };
+    if (allLowercase) words = words.toLowerCase();
+    if (allUppercase) words = words.toUpperCase();
+    if (excludeSimilarCharacter) words = words.replace(excludeSimilarCharacters, '');
 
-      if (uppercase) {
-        words += uppercases;
-      };
-
-      if (symbol) {
-        if (typeof symbol === 'string') {
-          words += symbol;
-        } else {
-          words += symbols;
-        };
-      };
-
-      if (!words) {
-        throw new TypeError('At least one rule for pools must be true.');
-      };
-
-      if (allLowercase && allUppercase) {
-        throw new TypeError('Are you serious? Just activate either All Lowercase or All Uppercase');
-      };
-
-      if (allLowercase) {
-        words = words.toLowerCase();
-      };
-
-      if (allUppercase) {
-        words = words.toUpperCase();
-      };
-
-      if (excludeSimilarCharacter) {
-        words = words.replace(excludeSimilarCharacters, '');
-      };
-
-      const password = generate(options, words);
-
-      return password;
-    } else {
-      throw new Error('Password length is not a non-empty string or a valid number!');
-    };
+    return generate(Math.floor(length), words);
   },
 
-  generateCode: function (options) {
-    let length = options.length ? parseFloat(options.length) : 16;
-    let range = options.range ? parseFloat(options.range) : 4;
-    const lengthType = typeof length;
-    const rangeType = typeof range;
-    let numbers = options.numbers || false;
-    let lowercase = options.lowercase || false;
-    let uppercase = options.uppercase || false;
-    let excludeSimilarCharacters = options.excludeSimilarCharacters || false;
-    let symbol = options.symbol || '-';
-    let allLowercase = options.allLowercase || false;
-    let allUppercase = options.allUppercase || true;
+  generateCode: function (options = {}) {
+    options = options || {};
+    const length = options.length !== undefined ? parseFloat(options.length) : 16;
+    const range = options.range !== undefined ? parseFloat(options.range) : 4;
+    const numbers = options.numbers ?? false;
+    const lowercase = options.lowercase ?? (options.uppercase === undefined ? true : false);
+    const uppercase = options.uppercase ?? (options.lowercase === undefined ? true : false);
+    const excludeSimilarCharacters = options.excludeSimilarCharacters ?? false;
+    const symbol = options.symbol ?? '-';
+    const allLowercase = options.allLowercase ?? false;
+    const allUppercase = options.allUppercase ?? !allLowercase;
 
-    if (!length || length < 1) {
-      throw new Error("The code length must be at least 1 character long.");
-    };
+    if (!Number.isFinite(length) || !Number.isFinite(range)) throw new Error('Code length is not a non-empty string or a valid number!');
+    if (length < 1) throw new Error('The code length must be at least 1 character long.');
+    if (range < 1) throw new Error('The code range must be at least 1.');
 
-    if (lengthType === 'number' && rangeType === 'number' && isFinite(length) && isFinite(range)) {
-      const str = this.generatePassword({ length, numbers, lowercase, uppercase, excludeSimilarCharacters, allLowercase, allUppercase });
-      let result = "";
+    const totalLength = Math.floor(length);
+    const step = Math.floor(range);
+    const str = this.generatePassword({
+      length: totalLength,
+      numbers,
+      lowercase,
+      uppercase,
+      excludeSimilarCharacters,
+      allLowercase,
+      allUppercase,
+    }, 1);
 
-      for (let i = 0; i < str.length; i += range) {
-        result += str.slice(i, i + range) + (i < str.length - range ? symbol : '');
-      }
+    let result = '';
 
-      return result;
-    } else {
-      throw new Error('Code length is not a non-empty string or a valid number!');
-    };
-  },
-};
-
-let s = 1000;
-let m = s * 60;
-let h = m * 60;
-let d = h * 24;
-let w = d * 7;
-let mo = d * 30;
-let y = d * 365;
-
-function ayıkla(string) {
-  string = String(string);
-  if (string.length > 100) {
-    return;
-  }
-  var desteklenen = /^(-?(?:\d+)?\.?\d+) *(milliseconds?|milisaniye?|msecs?|ms|seconds?|saniye?|secs?|sn?|s|minutes?|dakika?|mins?|dk?|m|hours?|saat?|hrs?|sa?|h|days?|gün?|gun?|g?|d|weeks?|hafta?|hf?|w|months?|month?|mo?|ay|years?|yıl?|yil?|yrs?|yr?|y)?$/i.exec(
-    string
-  );
-  if (!desteklenen) {
-    return;
-  }
-  var n = parseFloat(desteklenen[1]);
-  var type = (desteklenen[2] || 'ms').toLowerCase();
-  switch (type) {
-    case 'years':
-    case 'year':
-    case 'yıl':
-    case 'yil':
-    case 'yrs':
-    case 'yr':
-    case 'y':
-      return n * y;
-    case 'months':
-    case 'month':
-    case 'mo':
-    case 'ay':
-      return n * mo;
-    case 'weeks':
-    case 'hafta':
-    case 'week':
-    case 'hf':
-    case 'w':
-      return n * w;
-    case 'days':
-    case 'day':
-    case 'gün':
-    case 'gun':
-    case 'gn':
-    case 'd':
-    case 'g':
-      return n * d;
-    case 'hours':
-    case 'hour':
-    case 'saat':
-    case 'hrs':
-    case 'hr':
-    case 'sa':
-    case 'h':
-      return n * h;
-    case 'minutes':
-    case 'minute':
-    case 'dakika':
-    case 'mins':
-    case 'min':
-    case 'dk':
-    case 'm':
-      return n * m;
-    case 'seconds':
-    case 'second':
-    case 'saniye':
-    case 'secs':
-    case 'sec':
-    case 'sn':
-    case 's':
-      return n * s;
-    case 'milliseconds':
-    case 'millisecond':
-    case 'milisaniye':
-    case 'msecs':
-    case 'msec':
-    case 'ms':
-      return n;
-    default:
-      return undefined;
-  }
-}
-
-function long(ms, lang, largest, units) {
-  let msAbs = Math.abs(ms);
-  let days = Math.floor(msAbs / d);
-  let hours = Math.floor((msAbs % (d)) / (h));
-  let minutes = Math.floor((msAbs % (h)) / (m));
-  let seconds = Math.floor(msAbs % (m) / (s));
-  let milliseconds = msAbs % (s);
-
-  let süre = "";
-
-  if (largest === undefined) {
-    largest = Infinity;
-  }
-
-  if (units === undefined) {
-    units = ['y', 'year', 'years', 'yr', 'yrs', 'mo', 'month', 'months', 'ay', 'w', 'week', 'weeks', 'hafta', 'hf', 'd', 'day', 'days', 'gün', 'g', 'h', 'hour', 'hours', 'saat', 'sa', 'm', 'minute', 'minutes', 'dakika', 'dk', 's', 'second', 'seconds', 'saniye', 'sn', 'ms', 'milliseconds', 'millisecond', 'milisaniye'];
-  }
-
-  if (largest > 0 && days > 0) {
-    if (units.includes('d') || units.includes('day') || units.includes('days') || units.includes('g') || units.includes('gün')) {
-      süre += sEkle(ms, msAbs, d, days + " gün", days + " day", lang) + " ";
-      largest--;
+    for (let i = 0; i < str.length; i += step) {
+      result += str.slice(i, i + step) + (i < str.length - step ? symbol : '');
     }
-  }
 
-  if (largest > 0 && hours > 0 && (units.includes('h') || units.includes('hour') || units.includes('hours') || units.includes('saat') || units.includes('sa'))) {
-    süre += sEkle(ms, msAbs, h, hours + " saat", hours + " hour", lang) + " ";
-    largest--;
-  }
-
-  if (largest > 0 && minutes && (units.includes('m') || units.includes('minute') || units.includes('minutes') || units.includes('dakika') || units.includes('dk'))) {
-    süre += sEkle(ms, msAbs, m, minutes + " dakika", minutes + " minute", lang) + " ";
-    largest--;
-  }
-
-  if (largest > 0 && seconds && (units.includes('s') || units.includes('second') || units.includes('seconds') || units.includes('saniye') || units.includes('sn'))) {
-    süre += sEkle(ms, msAbs, s, seconds + " saniye", seconds + " second", lang) + " ";
-    largest--;
-  }
-
-  if (largest > 0 && milliseconds > 0 && (units.includes('ms') || units.includes('millisecond') || units.includes('milliseconds') || units.includes('milisaniye'))) {
-    süre += sEkle(ms, msAbs, ms, milliseconds + " milisaniye", milliseconds + " millisecond", lang) + " ";
-    largest--;
-  };
-
-  süre = süre.trim().replace(/(^|\s)0\s\w+/g, "").replace(/\s+/g, " ");
-
-  return süre;
-}
-
-function short(ms, lang, largest, units) {
-  let msAbs = Math.abs(ms);
-  let days = Math.floor(msAbs / d);
-  let hours = Math.floor((msAbs % (d)) / (h));
-  let minutes = Math.floor((msAbs % (h)) / (m));
-  let seconds = Math.floor(msAbs % (m) / (s));
-  let milliseconds = msAbs % (s);
-
-  let süre = "";
-
-  if (largest === undefined) {
-    largest = Infinity;
-  }
-
-  if (units === undefined) {
-    units = ['y', 'year', 'years', 'yr', 'yrs', 'mo', 'month', 'months', 'ay', 'w', 'week', 'weeks', 'hafta', 'hf', 'd', 'day', 'days', 'gün', 'g', 'h', 'hour', 'hours', 'saat', 'sa', 'm', 'minute', 'minutes', 'dakika', 'dk', 's', 'second', 'seconds', 'saniye', 'sn', 'ms', 'milliseconds', 'millisecond', 'milisaniye'];
-  }
-
-  if (days > 0 && largest > 0 && units.includes('d') || units.includes('day') || units.includes('days') || units.includes('g') || units.includes('gün')) {
-    süre += sEkleme(ms, msAbs, d, days + "g", days + "d", lang) + " ";
-    largest--;
-  }
-
-  if (largest > 0 && hours > 0 && (units.includes('h') || units.includes('hour') || units.includes('hours') || units.includes('saat') || units.includes('sa'))) {
-    süre += sEkleme(ms, msAbs, h, hours + "sa", hours + "h", lang) + " ";
-    largest--;
-  }
-
-  if (largest > 0 && minutes && (units.includes('m') || units.includes('minute') || units.includes('minutes') || units.includes('dakika') || units.includes('dk'))) {
-    süre += sEkleme(ms, msAbs, m, minutes + "dk", minutes + "m", lang) + " ";
-    largest--;
-  }
-
-  if (largest > 0 && seconds && (units.includes('s') || units.includes('second') || units.includes('seconds') || units.includes('saniye') || units.includes('sn'))) {
-    süre += sEkleme(ms, msAbs, s, seconds + "sn", seconds + "s", lang) + " ";
-    largest--;
-  }
-
-  if (largest > 0 && milliseconds > 0 && (units.includes('ms') || units.includes('millisecond') || units.includes('milliseconds') || units.includes('milisaniye'))) {
-    süre += sEkleme(ms, msAbs, ms, milliseconds + "ms", milliseconds + "ms", lang) + " ";
-    largest--;
-  };
-
-  süre = süre.replace(/(^|\s)0\w+/g, "").replace(/\s+/g, "");
-
-  return süre;
-}
-
-function sEkle(ms, msAbs, n, nameTr, nameEn, lang) {
-  if (lang === 'tr') {
-    return nameTr;
-  } else if (lang === 'en') {
-    var isPlural = msAbs >= n * 1.5;
-    return nameEn + (isPlural ? 's' : '');
-  } else {
-    return nameTr;
-  };
-}
-
-function sEkleme(ms, msAbs, n, nameTr, nameEn, lang) {
-  if (lang === 'tr') {
-    return nameTr;
-  } else if (lang === 'en') {
-    return nameEn;
-  } else {
-    return nameTr;
-  };
-}
-
-function generate(options, words) {
-  let password = '';
-  let optionsLength = options.length;
-  let passLength = words.length;
-
-  for (var i = 0; i < optionsLength; i++) {
-    password += words[randomNumber(passLength)];
-  }
-
-  return password;
-};
-
-function randomNumber(max) {
-  var rand = randomValue();
-  while (rand >= 256 - (256 % max)) {
-    rand = randomValue();
-  }
-  return rand % max;
-};
-
-function randomValue() {
-  const crypto = require('crypto');
-
-  var randomIndex;
-  var randomBytes;
-
-  if (randomIndex === undefined || randomIndex >= randomBytes.length) {
-    randomIndex = 0;
-    randomBytes = crypto.randomBytes(256);
-  }
-
-  var result = randomBytes[randomIndex];
-  randomIndex += 1;
-
-  return result;
+    return result;
+  },
 };

@@ -1,0 +1,61 @@
+---
+title: "Node.js & Discord"
+description: "AntiCrash error guard, module usage analyzer, and Minecraft server MOTD banners."
+icon: "shield-halved"
+---
+
+## `AntiCrash`
+
+Prevents unhandled `uncaughtException`, `unhandledRejection`, `uncaughtExceptionMonitor`, and `warning` events from crashing your Node.js process.
+
+<Note>
+  `AntiCrash` requires **zero extra dependencies** for console logging and `onError` callbacks. It only asks for `ansi-colors` (for colored logs) or `discord.js` (if you configure a Discord webhook).
+</Note>
+
+```js
+const { AntiCrash } = require('mzrjs');
+
+// Console logging only (zero dependencies)
+const guard = new AntiCrash().start();
+
+// Custom callback (file logging, Telegram, Sentry, etc.)
+new AntiCrash({
+  onError: (err, source) => {
+    console.error(`[${source}]`, err);
+  },
+}).start();
+
+// Console + Discord Webhook (requires discord.js)
+new AntiCrash({ url: 'DISCORD_WEBHOOK_URL' }).setHide().start();
+
+// Discord Webhook only
+new AntiCrash({ url: 'DISCORD_WEBHOOK_URL' }).setHide('console').setShow('webhook').start();
+
+// Detach process listeners cleanly
+guard.stop();
+```
+
+## `analyzeModuleUsage(returns?, projectRoot?)`
+
+Scans `.js`, `.cjs`, and `.mjs` files in your project (supporting both CommonJS `require` and ESM `import`) without needing `glob`.
+
+```js
+const { analyzeModuleUsage } = require('mzrjs');
+
+const report = analyzeModuleUsage();
+console.log(report.usedModules);
+console.log(report.unusedModules);
+console.log(report.hiddenModules);
+console.log(report.hiddenUnusedModules);
+```
+
+## `mcmotd(ip)`
+
+Returns a Minecraft server status banner image URL.
+
+```js
+const { mcmotd } = require('mzrjs');
+
+mcmotd('play.example.net');
+// 'http://status.mclive.eu/play.example.net/play.example.net/25565/banner.png'
+```

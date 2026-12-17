@@ -1,0 +1,57 @@
+---
+title: "Security & Generators"
+description: "Cryptographically random passwords, grouped codes, RFC 4122 UUIDs, and SHA/MD5 hashing."
+icon: "key"
+---
+
+## `generatePassword(options?)`
+
+Uses `crypto.randomBytes` (or `globalThis.crypto.getRandomValues` in browsers) with rejection sampling to avoid modulo bias.
+
+| Option | Description | Default |
+|---|---|---|
+| `length` | Password length (min `2`) | `15` |
+| `numbers` | Include `0-9` | `false` |
+| `symbols` | Boolean or custom symbol string | `false` |
+| `lowercase` | Include `a-z` | `true` |
+| `uppercase` | Include `A-Z` | `true` |
+| `excludeSimilarCharacters` | Exclude `i, l, L, I, |, `, o, O, 0` | `false` |
+| `allLowercase` | Convert entire output to lowercase | `false` |
+| `allUppercase` | Convert entire output to uppercase | `false` |
+
+```js
+const { generatePassword } = require('mzrjs');
+
+generatePassword({ length: 16, numbers: true, symbols: true });
+generatePassword({ length: 12, numbers: true, lowercase: false, uppercase: false });
+```
+
+## `generateCode(options?)`
+
+Generates grouped invite, promo, or license keys.
+
+| Option | Description | Default |
+|---|---|---|
+| `length` | Total character length (min `1`) | `16` |
+| `range` | Characters per group | `4` |
+| `symbol` | Group separator | `'-'` |
+| `numbers` | Include `0-9` | `false` |
+| `lowercase` / `uppercase` | Include `a-z` / `A-Z` | `true` / `true` |
+| `excludeSimilarCharacters` | Exclude visually similar chars | `false` |
+| `allLowercase` / `allUppercase` | Force casing | `false` / `true` |
+
+```js
+const { generateCode } = require('mzrjs');
+
+generateCode({ length: 16, range: 4, numbers: true }); // 'AHE7-7FEX-1DWG-6PHQ'
+generateCode({ length: 8, range: 2, allLowercase: true, symbol: '/' }); // 'as/ws/oy/ku'
+```
+
+## UUID & Hashing
+
+```js
+const { uuid, hash } = require('mzrjs');
+
+uuid(); // '550e8400-e29b-41d4-a716-446655440000'
+hash('mzrjs', 'sha256'); // Node.js
+```

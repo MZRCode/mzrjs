@@ -1,8 +1,7 @@
-// Timestamp (Milliseconds to Seconds)
-
-const { timestamp } = require('mzrdjs');
+const { timestamp } = require('mzrjs');
 
 const myTimes = Date.now();
-const toTimestamp = timestamp(myTimes);
 
-console.log(toTimestamp); // 1706218604 (Milliseconds to Seconds)
+console.log(timestamp(myTimes));
+console.log(timestamp(myTimes, 'R'));
+console.log(timestamp(myTimes, 'F'));

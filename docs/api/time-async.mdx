@@ -1,0 +1,82 @@
+---
+title: "Time & Async"
+description: "Durations, timestamps, retries, timeouts, debounce, throttle, Cooldown, TTLCache, and RateLimiter."
+icon: "clock"
+---
+
+Available via main import or subpaths `mzrjs/time` and `mzrjs/async`.
+
+## Duration (`ms`)
+
+Parses single or multi-unit duration strings into milliseconds, or formats milliseconds into readable text (`en` or `tr`).
+
+```js
+const { ms } = require('mzrjs/time');
+
+ms('1.5m') // 90000
+ms('1h 30m 10s') // 5410000
+ms('1y') // 31536000000
+ms('1y', { accurateYear: true }) // 31556952000
+
+ms(90300) // '1 minute 30 seconds'
+ms(90300, { short: true }) // '1m 30s'
+ms(2682061000, { short: true, largest: 2 }) // '31d 1h'
+ms(90300, { lang: 'tr', short: true }) // '1dk 30sn'
+```
+
+## Timestamps & Relative Time
+
+```js
+const { timestamp, timeAgo } = require('mzrjs/time');
+
+timestamp(1706218589689); // 1706218589 (Unix seconds)
+timestamp(1706218589689, 'R'); // '<t:1706218589:R>'
+timestamp(new Date(), 'F'); // Styles: t, T, d, D, f, F, R
+
+timeAgo(Date.now() - 120000); // '2 minutes ago'
+timeAgo(Date.now() - 120000, 'tr'); // '2 dakika önce'
+```
+
+## Async Control Flow
+
+```js
+const { wait, retry, withTimeout, debounce, throttle, mapLimit } = require('mzrjs/async');
+
+await wait('500ms');
+
+const data = await retry(() => fetchData(), {
+  attempts: 3,
+  delay: '200ms',
+  backoff: 2,
+});
+
+const result = await withTimeout(longTask(), '5s', 'Timed out');
+
+const onInput = debounce((q) => search(q), '300ms');
+onInput.cancel();
+
+const onClick = throttle(() => submit(), '1s');
+
+const responses = await mapLimit(urls, 3, async (url) => fetch(url));
+```
+
+## Cooldown, TTLCache & RateLimiter
+
+```js
+const { Cooldown, TTLCache, RateLimiter } = require('mzrjs/async');
+
+// Per-key cooldown
+const cd = new Cooldown('10s');
+cd.set('user_1');
+cd.has('user_1'); // true
+cd.remaining('user_1'); // ms remaining
+
+// In-memory cache with TTL + LRU eviction
+const cache = new TTLCache('5m', 500);
+cache.set('session:1', { role: 'admin' });
+cache.get('session:1');
+
+// Sliding-window rate limiter with maxKeys cap
+const limiter = new RateLimiter(5, '1m', { maxKeys: 10000 });
+const { allowed, remaining, resetIn } = limiter.consume('127.0.0.1');
+```

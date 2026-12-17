@@ -1,0 +1,47 @@
+---
+title: "Math, Bytes & Colors"
+description: "Percentage calculation, rounding, array statistics, number/byte formatting, and HEX/RGB color conversion."
+icon: "calculator"
+---
+
+Available via main import or subpath `mzrjs/math`.
+
+## Math & Statistics
+
+```js
+const { calculate, random, clamp, round, sum, average, min, max, median } = require('mzrjs/math');
+
+calculate(20, 200); // 10
+random(5, 10); // Inclusive integer between 5 and 10
+clamp(150, 0, 100); // 100
+round(0.1 + 0.2, 2); // 0.3
+
+sum([1, 2, 3, 4]); // 10
+average([2, 4, 6]); // 4
+min([5, 1, 9]); // 1
+max([5, 1, 9]); // 9
+median([10, 2, 6]); // 6
+```
+
+## Numbers & Bytes
+
+```js
+const { shortNumber, formatNumber, formatBytes, parseBytes } = require('mzrjs/math');
+
+shortNumber(112394); // '112.39K'
+formatNumber(12381248125); // '12.381.248.125'
+
+formatBytes(1048576); // '1 MB'
+parseBytes('10 MB'); // 10485760
+```
+
+## Colors
+
+```js
+const { randomHex, hexToRgb, rgbToHex } = require('mzrjs/math');
+
+randomHex(); // '#3a9f1c'
+hexToRgb('#ff8800'); // { r: 255, g: 136, b: 0 }
+rgbToHex(255, 136, 0); // '#ff8800'
+rgbToHex({ r: 0, g: 170, b: 255 }); // '#00aaff'
+```

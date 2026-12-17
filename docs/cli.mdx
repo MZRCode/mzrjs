@@ -1,0 +1,24 @@
+---
+title: "CLI"
+description: "Run MZRjs utilities directly from your terminal with npx."
+icon: "terminal"
+---
+
+MZRjs ships with a zero-dependency CLI exposed as `mzrjs` and `mzrjs`.
+
+```bash
+npx mzrjs --help
+```
+
+## Available Commands
+
+| Command | Description | Example |
+|---|---|---|
+| `analyze [dir]` | Scan project for used, hidden, and unused modules | `npx mzrjs analyze` |
+| `pass [length]` | Generate a secure random password (default `16`) | `npx mzrjs pass 20` |
+| `code [length] [range]` | Generate a grouped license/invite code | `npx mzrjs code 16 4` |
+| `uuid` | Generate an RFC 4122 v4 UUID | `npx mzrjs uuid` |
+| `ms <value>` | Convert duration string ↔ milliseconds | `npx mzrjs ms "1h 30m"` |
+| `timestamp [style]` | Print Unix seconds or Discord `<t:...:style>` | `npx mzrjs timestamp R` |
+| `hash <alg> <text>` | Generate a cryptographic hash digest | `npx mzrjs hash sha256 hello` |
+| `version`, `-v` | Show installed package version | `npx mzrjs -v` |

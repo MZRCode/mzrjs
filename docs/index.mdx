@@ -1,0 +1,39 @@
+---
+title: "👋 Introduction"
+sidebarTitle: "👋 Introduction"
+description: "Let's take a look at what you need to do before starting with MZRjs."
+---
+
+<div align="center">
+  <img src="/images/banner.png" alt="MZRjs Banner" style={{ width: '100%', maxWidth: '580px' }} />
+</div>
+
+## Welcome to MZRjs Documentation!
+
+**MZRjs** is a fast, zero-dependency, multipurpose JavaScript utility toolkit that we offer for free. It is designed to be flexible, lightweight, and easy to integrate into any application. Whether you're building small scripts, Discord bots, CLI tools, or large-scale systems, MZRjs provides a wide range of reliable functions you can use in any direction you want.
+
+In this documentation, we'll guide you through the essential steps to get started and show you how to take full advantage of MZRjs's capabilities across Node.js, ES Modules, CommonJS, and browsers.
+
+---
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Install MZRjs in seconds and learn CommonJS, ESM, Browser & subpath imports.
+  </Card>
+  <Card title="CLI Tool" icon="terminal" href="/cli">
+    Analyze unused modules, generate passwords/UUIDs, and convert durations in your terminal.
+  </Card>
+  <Card title="Time & Async" icon="clock" href="/api/time-async">
+    Durations, timestamps, retry with backoff, Cooldown, TTLCache & RateLimiter.
+  </Card>
+  <Card title="Global & Türkiye Utilities" icon="globe" href="/api/turkish-tdk">
+    Explore global JavaScript helpers alongside Turkish-ready tools like `tdk()` and TR `ms()`.
+  </Card>
+</CardGroup>
+
+## Why MZRjs?
+
+- **Zero external dependencies** — installs fast (~29 kB tarball) with no third-party dependency bloat.
+- **Universal exports** — works seamlessly in CommonJS (`require`), ES Modules (`import`), modular subpaths (`mzrjs/time`, `mzrjs/async`, `mzrjs/string`, `mzrjs/math`, `mzrjs/object`), and browsers.
+- **TypeScript ready** — ships with full `.d.ts` definitions for the main entry and every subpath.
+- **Optional integrations** — `AntiCrash` works out of the box in any Node.js app and only asks for `ansi-colors` or `discord.js` if you enable colored logs or Discord webhooks.

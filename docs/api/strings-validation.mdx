@@ -1,0 +1,69 @@
+---
+title: "Strings, Validation & HTML"
+description: "Case converters, Turkish-aware slugify, Levenshtein similarity, email masking, progress bars, and HTML helpers."
+icon: "font"
+---
+
+Available via main import or subpath `mzrjs/string`.
+
+## Case Conversion & Formatting
+
+```js
+const {
+  slugify,
+  camelCase,
+  pascalCase,
+  snakeCase,
+  kebabCase,
+  capitalize,
+  truncate,
+} = require('mzrjs/string');
+
+slugify('Hello World 2026!'); // 'hello-world-2026'
+camelCase('hello_world-app'); // 'helloWorldApp'
+pascalCase('hello_world-app'); // 'HelloWorldApp'
+snakeCase('helloWorldApp'); // 'hello_world_app'
+kebabCase('helloWorldApp'); // 'hello-world-app'
+capitalize('hello'); // 'Hello'
+truncate('Long sample text', 10); // 'Long sa...'
+```
+
+## Similarity & Masking
+
+```js
+const { similarity, mask } = require('mzrjs/string');
+
+similarity('hello', 'hallo'); // 0.8
+similarity('Hello', 'hello', { caseSensitive: false }); // 1
+
+// Auto-preserves any email domain
+mask('mzrdev@customdomain.com'); // 'mz****@customdomain.com'
+mask('mzrdev@custom.io', { start: 1, char: '#' }); // 'm#####@custom.io'
+
+// General strings (phones, cards, tokens)
+mask('1234567890', 2, 2); // '12******90'
+```
+
+## Messaging, Validation & HTML
+
+```js
+const {
+  splitMessage,
+  progressBar,
+  isEmail,
+  isUrl,
+  escapeHtml,
+  unescapeHtml,
+  stripHtml,
+} = require('mzrjs/string');
+
+splitMessage(longText, { maxLength: 2000, char: '\n' });
+progressBar(45, 100); // '███████░░░░░░░░ 45%'
+
+isEmail('dev@example.com'); // true
+isUrl('https://github.com'); // true
+
+escapeHtml('<script>"hi"</script>'); // '&lt;script&gt;&quot;hi&quot;&lt;/script&gt;'
+unescapeHtml('&lt;b&gt;Hi&lt;/b&gt;'); // '<b>Hi</b>'
+stripHtml('<p>Hello <b>world</b></p>'); // 'Hello world'
+```

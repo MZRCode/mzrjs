@@ -1,24 +1,23 @@
-interface msOptions {
+export interface msOptions {
     lang?: 'tr' | 'en';
     short?: boolean;
     largest?: number;
     units?: string[];
+    accurateYear?: boolean;
 }
 
-interface lbOptions {
-    dot?: boolean;
-}
-
-interface genPasswordOptions {
+export interface genPasswordOptions {
     length?: number;
     numbers?: boolean;
     lowercase?: boolean;
     uppercase?: boolean;
-    symbols?: boolean;
+    symbols?: boolean | string;
     excludeSimilarCharacters?: boolean;
+    allLowercase?: boolean;
+    allUppercase?: boolean;
 }
 
-interface genCodeOptions {
+export interface genCodeOptions {
     length?: number;
     range?: number;
     numbers?: boolean;
@@ -26,181 +25,226 @@ interface genCodeOptions {
     uppercase?: boolean;
     excludeSimilarCharacters?: boolean;
     symbol?: string;
+    allLowercase?: boolean;
+    allUppercase?: boolean;
 }
 
-interface AntiCrashOptions {
-    url: string;
+export type AntiCrashErrorSource = 'uncaughtException' | 'unhandledRejection' | 'uncaughtExceptionMonitor' | 'warning';
+
+export interface AntiCrashOptions {
+    url?: string;
+    onError?: (error: unknown, source: AntiCrashErrorSource) => void | Promise<void>;
 }
 
-interface ModuleAnalysisResult {
+export interface AntiCrashStartOptions {
+    warn?: boolean;
+}
+
+export interface TdkResult {
+    onay: boolean;
+    not: string | null;
+    kelime: string;
+    ilkHarf: string;
+    sonHarf: string;
+    lisan: string | null;
+}
+
+export interface ModuleAnalysisResult {
     usedModules: string[];
     hiddenModules: string[];
     unusedModules: string[];
     hiddenUnusedModules: string[];
 }
 
-interface ConsoleModuleAnalysisResult {
+export interface ConsoleModuleAnalysisResult {
     usedModules: string;
     hiddenModules: string;
     unusedModules: string;
     hiddenUnusedModules: string;
 }
 
+export type DiscordTimestampStyle = 't' | 'T' | 'd' | 'D' | 'f' | 'F' | 'R';
+
+export interface RetryOptions {
+    attempts?: number;
+    delay?: number | string;
+    backoff?: number;
+}
+
+export interface SplitMessageOptions {
+    maxLength?: number;
+    char?: string;
+}
+
+export interface ProgressBarOptions {
+    length?: number;
+    filledChar?: string;
+    emptyChar?: string;
+    showPercentage?: boolean;
+}
+
+export interface WeightedItem<T> {
+    item: T;
+    weight: number;
+}
+
+export interface PaginateResult<T> {
+    items: T[];
+    page: number;
+    perPage: number;
+    totalItems: number;
+    totalPages: number;
+    hasNext: boolean;
+    hasPrev: boolean;
+}
+
+export interface RgbColor {
+    r: number;
+    g: number;
+    b: number;
+}
+
+export interface MaskOptions {
+    start?: number;
+    end?: number;
+    char?: string;
+    email?: boolean;
+}
+
+export interface SimilarityOptions {
+    caseSensitive?: boolean;
+}
+
+export interface LoadEnvOptions {
+    override?: boolean;
+}
+
+export interface RateLimiterOptions {
+    maxKeys?: number;
+}
+
+export interface RateLimitResult {
+    allowed: boolean;
+    remaining: number;
+    resetIn: number;
+    limit: number;
+}
+
+export interface DebouncedFunction<T extends (...args: any[]) => any> {
+    (...args: Parameters<T>): void;
+    cancel: () => void;
+}
+
 export const version: string;
 
-/**
- * Calculates the percentage of two values.
- * @param {number} value - The dividend.
- * @param {number} value2 - The divisor (cannot be 0).
- * @returns {number} The percentage.
- * @example mzr.calculate(20, 200); // 10
- */
 export function calculate(value: number, value2: number): number;
-
-/**
- * Generates a random number between the specified range.
- * @param {number} min - The minimum value.
- * @param {number} max - The maximum value.
- * @returns {number} The random number.
- * @example mzr.random(5, 10); // A number between 5-10
- */
 export function random(min: number, max: number): number;
-
-/**
- * Formats a number using compact notation.
- * @param {number} value - The number to format.
- * @returns {string} The formatted number.
- * @example mzr.shortNumber(112394); // 112.3k
- */
-export function shortNumber(value: number): string;
-
-/**
- * Generates a Minecraft server MOTD banner URL.
- * @param {string} ip - The Minecraft server IP address.
- * @returns {string} The MOTD banner URL.
- * @throws Will throw an error if the provided IP is less than 10 characters.
- * @example mzr.mcmod('serverIp');
- */
+export function shortNumber(value: number, locale?: string): string;
 export function mcmotd(ip: string): string;
-
-/**
- * Formats a number with a thousand separator.
- * @param {number} value - The number to format.
- * @returns {string} The formatted number.
- * @throws Will throw an error if the number has more than 21 digits.
- * @example mzr.formatNumber(12381248125); // 12.381.248.125
- */
 export function formatNumber(value: number): string;
+export function timestamp(value?: Date | number): number;
+export function timestamp(value: Date | number, style: DiscordTimestampStyle): string;
+export function ms(value: string | number, options?: msOptions): string | number | undefined;
+export function tdk(kelime: string): Promise<TdkResult>;
+export function generatePassword(options?: genPasswordOptions): string;
+export function generateCode(options?: genCodeOptions): string;
+export function analyzeModuleUsage(returns?: 'console' | 'json' | 'normal', projectRoot?: string): ModuleAnalysisResult | ConsoleModuleAnalysisResult;
 
-/**
- * Converts a timestamp in milliseconds to seconds.
- * @param {number} value - The timestamp in milliseconds.
- * @returns {number} The timestamp in seconds.
- * @example mzr.timestamp(1695495014935); // 1706218604
- */
-export function timestamp(value: number): number;
+export function wait(duration: number | string): Promise<void>;
+export function retry<T>(fn: (attempt: number) => Promise<T> | T, options?: RetryOptions): Promise<T>;
+export function withTimeout<T>(promise: Promise<T>, duration: number | string, message?: string): Promise<T>;
+export function debounce<T extends (...args: any[]) => any>(fn: T, delay: number | string): DebouncedFunction<T>;
+export function throttle<T extends (...args: any[]) => any>(fn: T, delay: number | string): (...args: Parameters<T>) => ReturnType<T> | undefined;
+export function mapLimit<T, R>(items: T[], concurrency: number, fn: (item: T, index: number) => Promise<R> | R): Promise<R[]>;
 
-/**
- * Converts milliseconds to a human-readable format.
- * @param {string | number} value - The time duration in milliseconds.
- * @param {msOptions} [options={}] - Optional configuration for formatting.
- * @returns {string | number} The formatted time duration.
- * @throws Will throw an error if the 'largest' option is less than 1.
- * @throws Will throw an error if the value is not a non-empty string or a valid number.
- * @example mzr.ms(60000, { short: true, lang: 'en' }); // 1m
- */
-export function ms(value: string | number, options: msOptions): string | number;
+export function slugify(text: string): string;
+export function camelCase(text: string): string;
+export function pascalCase(text: string): string;
+export function snakeCase(text: string): string;
+export function kebabCase(text: string): string;
+export function similarity(a: string, b: string, options?: SimilarityOptions): number;
+export function capitalize(text: string, locale?: string): string;
+export function truncate(text: string, maxLength?: number, suffix?: string): string;
+export function formatBytes(bytes: number, decimals?: number): string;
+export function parseBytes(input: string | number): number;
+export function splitMessage(text: string, options?: SplitMessageOptions): string[];
+export function progressBar(current: number, total: number, options?: ProgressBarOptions): string;
+export function chunk<T>(array: T[], size: number): T[][];
+export function shuffle<T>(array: T[]): T[];
+export function randomItem<T>(array: T[]): T;
+export function weightedRandom<T>(items: WeightedItem<T>[]): T;
+export function paginate<T>(array: T[], page?: number, perPage?: number): PaginateResult<T>;
+export function sum(numbers: number[]): number;
+export function average(numbers: number[]): number;
+export function min(numbers: number[]): number;
+export function max(numbers: number[]): number;
+export function median(numbers: number[]): number;
+export function round(value: number, decimals?: number): number;
+export function get<T = unknown>(obj: Record<string, any> | any[], path: string | string[], fallback?: T): T;
+export function set<T extends Record<string, any> | any[]>(obj: T, path: string | string[], value: unknown): T;
+export function pick<T extends Record<string, any>, K extends keyof T>(obj: T, keys: K[]): Pick<T, K>;
+export function omit<T extends Record<string, any>, K extends keyof T>(obj: T, keys: K[]): Omit<T, K>;
+export function groupBy<T>(array: T[], keyOrFn: keyof T | ((item: T) => string | number)): Record<string, T[]>;
+export function unique<T>(array: T[], keyOrFn?: keyof T | ((item: T) => unknown)): T[];
+export function deepClone<T>(value: T): T;
+export function deepMerge<T extends Record<string, any>>(target: T, ...sources: Record<string, any>[]): Record<string, any>;
+export function clamp(value: number, min: number, max: number): number;
+export function safeJsonParse<T = unknown>(str: string, fallback?: T): T;
+export function parseEnv(content: string): Record<string, string>;
+export function loadEnv(filePath?: string, options?: LoadEnvOptions): Record<string, string>;
+export function hash(text: string | Uint8Array, algorithm?: string): string;
+export function uuid(): string;
+export function mask(text: string, visibleStart?: number | MaskOptions, visibleEnd?: number, maskChar?: string): string;
+export function timeAgo(dateOrMs: Date | number, lang?: 'tr' | 'en'): string;
+export function isEmail(str: string): boolean;
+export function isUrl(str: string): boolean;
+export function escapeHtml(str: string): string;
+export function unescapeHtml(str: string): string;
+export function stripHtml(str: string): string;
+export function randomHex(): string;
+export function hexToRgb(hex: string): RgbColor;
+export function rgbToHex(r: number | RgbColor, g?: number, b?: number): string;
 
-/**
- * Retrieves information about a Turkish word from the Turkish Language Association (TDK).
- * @param {string} kelime - The word to look up.
- * @returns {Promise<string>} The information about the word.
- * @example mzr.tdK('inek'); // { onay: true, not: null,kelime: 'inek', ilkHarf: 'i', sonHarf: 'k', lisan: 'Türkçe', anlam: 'Dişi sığır; sarıkız' }
- */
-export function tdk(kelime: string): Promise<string>;
+export class Cooldown {
+    public defaultDuration: number;
+    public constructor(defaultDuration?: number | string);
+    public set(key: string, duration?: number | string): number;
+    public has(key: string): boolean;
+    public remaining(key: string): number;
+    public delete(key: string): boolean;
+    public clear(): void;
+    public readonly size: number;
+}
 
-/**
- * Generates a random password based on specified options.
- * @param {genPasswordOptions} [options={}] - Optional configuration for password generation.
- * @returns {string} The generated password.
- * @example mzr.generatePassword({ length: 16, numbers: true }); // aHE77FEx1DWG6Phq
- */
-export function generatePassword(options: genPasswordOptions): string;
+export class TTLCache<K = string, V = unknown> {
+    public defaultTtl: number;
+    public maxSize: number;
+    public constructor(defaultTtl?: number | string, maxSize?: number);
+    public set(key: K, value: V, ttl?: number | string): this;
+    public get(key: K): V | undefined;
+    public has(key: K): boolean;
+    public delete(key: K): boolean;
+    public clear(): void;
+    public keys(): K[];
+    public readonly size: number;
+}
 
-/**
- * Generates a random code based on specified options.
- * @param {genCodeOptions} [options={}] - Optional configuration for code generation.
- * @returns {string} The generated code.
- * @example mzr.generateCode({ length: 10, range: 2 }); // UH-AP-SA-QX-ZN
- */
-export function generateCode(options: genCodeOptions): string;
-
-/**
- * Analyzes the module usage of a project located at the specified path.
- * @supported __CommonJS__ ✅, __EsModules__ ❌
- * @param {'console' | 'json'} [returns = 'json'] - Specifies the return format: 'console' or 'json'. __(Optional)__
- * @param {string} [projectRoot = __dirname] - The path of the project. __(Optional)__
- * @returns {ModuleAnalysisResult | ConsoleModuleAnalysisResult} The analysis results.
- * @example
- * const result = mzr.analyzeModuleUsage();
- * console.log('Used Modules:', result.usedModules);
- * console.log('Hidden Modules:', result.hiddenModules);
- * console.log('Unused Modules:', result.unusedModules);
- * console.log('Hidden Unused Modules:', result.hiddenUnusedModules);
- */
-export function analyzeModuleUsage(returns?: 'console' | 'json', projectRoot?: string): ModuleAnalysisResult | ConsoleModuleAnalysisResult;
+export class RateLimiter {
+    public limit: number;
+    public windowMs: number;
+    public maxKeys: number;
+    public constructor(limit: number, windowDuration: number | string, options?: RateLimiterOptions);
+    public consume(key: string): RateLimitResult;
+    public isLimited(key: string): boolean;
+    public reset(key: string): boolean;
+    public clear(): void;
+    public readonly size: number;
+}
 
 export class AntiCrash {
-    private hidden;
-    private hook;
-    private checkWebhook;
-
-    /**
-     * Anti Crash Setup
-     * @example
-     * const { AntiCrash } = require('mzrdjs')
-     * 
-     * new AntiCrash({ url: 'DISCORD_WEBHOOK_URL' })
-     * 
-     * new AntiCrash() (Recommended)
-     * @param {String} options - Webhook URL of a channel on Discord
-    */
-    public constructor(options: AntiCrashOptions | string | null);
-
-    /**
-     * @example
-     * new AntiCrash()
-     * .setHide() // Hide Console and Webhook notifications
-     * 
-     * new AntiCrash()
-     * .setHide('console') // Hide console notifications
-     * 
-     * new AntiCrash({ url: 'DISCORD_WEBHOOK_URL' })
-     * .setHide('webhook') // Hide Webhook notifications (Defualt)
-    */
-    public setHide?: (hidden: 'console' | 'webhook') => this;
-
-    /**
-     * @example
-     * new AntiCrash({ url: 'DISCORD_WEBHOOK_URL' })
-     * .setShow() // Show Console and Webhook notifications
-     * 
-     * new AntiCrash()
-     * .setShow('console') // Show console notifications (Defualt)
-     * 
-     * new AntiCrash({ url: 'DISCORD_WEBHOOK_URL' })
-     * .setShow('webhook') // Show Webhook notifications
-    */
-    public setShow?: (show: 'console' | 'webhook') => this;
-
-    /**
-     * Starts the Anti Crash system
-     * @example
-     * new AntiCrash({ url: 'DISCORD_WEBHOOK_URL' })
-     * .start()
-     * 
-     * new AntiCrash()
-     * .start() (Defualt)
-    */
-    public start: () => void;
+    public constructor(options?: AntiCrashOptions | string | null);
+    public setHide(hidden?: 'console' | 'webhook'): this;
+    public setShow(show?: 'console' | 'webhook'): this;
+    public start(options?: AntiCrashStartOptions): this;
+    public stop(): this;
 }

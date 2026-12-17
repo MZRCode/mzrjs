@@ -1,24 +1,22 @@
 'use strict';
 
-const { version } = require('../package.json');
-const { __exportStar } = require('tslib');
-const axios = require('axios');
+const { name, version } = require('../package.json');
+const { versionCheck } = require('../Utils/versionCheck');
 
-versionCheck(version);
+versionCheck(version, { packageName: name });
 
-__exportStar(require('./index'), exports);
-__exportStar(require('./AntiCrash'), exports);
-__exportStar(require('./kelime-oyunu'), exports);
-__exportStar(require('./analyzeModuleUsage'), exports);
+function exportModule(mod) {
+    for (const key of Object.keys(mod)) {
+        const desc = Object.getOwnPropertyDescriptor(mod, key);
+        if (desc) Object.defineProperty(exports, key, desc);
+    }
+}
+
+exportModule(require('./index'));
+exportModule(require('./AntiCrash'));
+exportModule(require('./kelime-oyunu'));
+exportModule(require('./analyzeModuleUsage'));
+exportModule(require('./helpers'));
+exportModule(require('./node'));
 
 exports.version = version;
-
-function versionCheck(version) {
-    try {
-        axios.get('https://registry.npmjs.org/mzrdjs/latest').then((response) => {
-            const data = response.data;
-
-            if (version !== data.version) console.warn(`[MZRDJS] It seems like you are using an outdated version of mzrdjs. Run 'npm install mzrdjs@latest' to update the module. Need help? Join my Discord server: https://discord.gg/ktVdQYrtXF`);
-        });
-    } catch (err) { }
-}

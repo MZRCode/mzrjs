@@ -1,0 +1,35 @@
+---
+title: "TDK Word Lookup"
+description: "Validate Turkish words against the official TDK dictionary API for word games."
+icon: "book"
+---
+
+`tdk(kelime)` checks whether a Turkish word exists in the official TDK (`sozluk.gov.tr`) dictionary and returns structured metadata suited for Discord or web word games.
+
+```js
+const { tdk } = require('mzrjs');
+
+const res = await tdk('kelime');
+console.log(res);
+/*
+{
+  onay: true,
+  not: null,
+  kelime: 'kelime',
+  ilkHarf: 'k',
+  sonHarf: 'e',
+  lisan: 'Arapça kelime'
+}
+*/
+```
+
+## Return Fields
+
+| Field | Type | Description |
+|---|---|---|
+| `onay` | `boolean` | Whether the word is valid for the game |
+| `not` | `string \| null` | Rejection reason or game-over note (e.g. ending with `ğ`) |
+| `kelime` | `string` | Normalized word |
+| `ilkHarf` | `string` | First letter |
+| `sonHarf` | `string` | Last letter |
+| `lisan` | `string \| null` | Word origin reported by TDK |

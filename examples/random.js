@@ -1,8 +1,7 @@
-const { random } = require('mzrdjs');
+const { random } = require('mzrjs');
 
 const min = 5;
 const max = 10;
 
 const randomNum = random(min, max);
-
-console.log(randomNum); // 5 or 6 or 7 or 8 or 9 or 10
+console.log(randomNum);

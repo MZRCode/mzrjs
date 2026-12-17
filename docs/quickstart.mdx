@@ -1,0 +1,58 @@
+---
+title: "Quickstart"
+description: "Install MZRjs and import utilities via CommonJS, ES Modules, subpaths, or browser bundles."
+icon: "bolt"
+---
+
+## Installation
+
+<CodeGroup>
+```bash npm
+npm install mzrjs
+```
+
+```bash yarn
+yarn add mzrjs
+```
+
+```bash pnpm
+pnpm add mzrjs
+```
+</CodeGroup>
+
+## Importing
+
+<Tabs>
+  <Tab title="CommonJS">
+    ```js
+    const mzr = require('mzrjs');
+    const { ms, retry, slugify, TTLCache } = require('mzrjs');
+
+    console.log(mzr.ms('1h 30m')); // 5400000
+    ```
+  </Tab>
+  <Tab title="ES Modules">
+    ```js
+    import mzr, { ms, retry, slugify, TTLCache } from 'mzrjs';
+
+    console.log(slugify('Hello World 2026!')); // 'hello-world-2026'
+    ```
+  </Tab>
+  <Tab title="Subpaths">
+    ```js
+    import { ms, timestamp, wait, Cooldown } from 'mzrjs/time';
+    import { retry, withTimeout, TTLCache, RateLimiter } from 'mzrjs/async';
+    import { slugify, camelCase, mask, similarity } from 'mzrjs/string';
+    import { round, median, parseBytes, rgbToHex } from 'mzrjs/math';
+    import { get, set, pick, omit, parseEnv } from 'mzrjs/object';
+    ```
+  </Tab>
+</Tabs>
+
+## Browser Compatibility
+
+When bundled for frontend apps (Vite, Webpack, Rollup), the `"browser"` export condition automatically resolves to a pure-JS browser bundle that excludes Node-only modules (`fs`, `https`, `AntiCrash`, `analyzeModuleUsage`, `loadEnv`, `hash`, `tdk`).
+
+## TypeScript
+
+Type definitions are included automatically via `typings/index.d.ts` and dedicated subpath `.d.ts` files (`typings/time.d.ts`, `typings/async.d.ts`, `typings/string.d.ts`, `typings/math.d.ts`, `typings/object.d.ts`, `typings/browser.d.ts`).

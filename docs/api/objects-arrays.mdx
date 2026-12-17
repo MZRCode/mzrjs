@@ -1,0 +1,61 @@
+---
+title: "Objects, Arrays & Env"
+description: "Nested get/set, pick/omit, grouping, pagination, deep merge, safe JSON parsing, and zero-dependency .env parsing."
+icon: "layer-group"
+---
+
+Available via main import or subpath `mzrjs/object` (`loadEnv` is Node-only via the main entry).
+
+## Nested Path Access & Object Transforms
+
+```js
+const { get, set, pick, omit, deepClone, deepMerge } = require('mzrjs/object');
+
+const user = { profile: { tags: ['js', 'node'] }, password: 'secret' };
+
+get(user, 'profile.tags[0]', 'none'); // 'js'
+set(user, 'profile.role', 'admin');
+
+pick(user, ['profile']); // { profile: ... }
+omit(user, ['password']); // { profile: ... }
+
+const copy = deepClone(user);
+const merged = deepMerge({ a: { x: 1 } }, { a: { y: 2 } }); // { a: { x: 1, y: 2 } }
+```
+
+## Arrays & Pagination
+
+```js
+const {
+  groupBy,
+  unique,
+  chunk,
+  shuffle,
+  randomItem,
+  weightedRandom,
+  paginate,
+} = require('mzrjs/object');
+
+groupBy([{ role: 'admin' }, { role: 'user' }], 'role');
+unique([{ id: 1 }, { id: 1 }, { id: 2 }], 'id'); // [{ id: 1 }, { id: 2 }]
+chunk([1, 2, 3, 4, 5], 2); // [[1, 2], [3, 4], [5]]
+shuffle([1, 2, 3, 4]);
+randomItem(['a', 'b', 'c']);
+weightedRandom([{ item: 'Common', weight: 80 }, { item: 'Rare', weight: 20 }]);
+
+paginate([1, 2, 3, 4, 5], 2, 2);
+// { items: [3, 4], page: 2, perPage: 2, totalItems: 5, totalPages: 3, hasNext: true, hasPrev: true }
+```
+
+## JSON & `.env` Helpers
+
+```js
+const { safeJsonParse, parseEnv } = require('mzrjs/object');
+const { loadEnv } = require('mzrjs'); // Node.js
+
+safeJsonParse('{"ok":true}', {}); // { ok: true }
+safeJsonParse('invalid', { ok: false }); // { ok: false }
+
+parseEnv('PORT=3000\nHOST=localhost # comment'); // { PORT: '3000', HOST: 'localhost' }
+loadEnv('.env', { override: false }); // Populates process.env
+```

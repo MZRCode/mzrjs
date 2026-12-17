@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": false,
+    "paths": {
+      "mzrjs": [
+        "./typings/index.d.ts"
+      ],
+      "mzrjs/time": [
+        "./typings/time.d.ts"
+      ],
+      "mzrjs/async": [
+        "./typings/async.d.ts"
+      ],
+      "mzrjs/string": [
+        "./typings/string.d.ts"
+      ],
+      "mzrjs/math": [
+        "./typings/math.d.ts"
+      ],
+      "mzrjs/object": [
+        "./typings/object.d.ts"
+      ]
+    }
+  },
+  "include": [
+    "typings/**/*.d.ts",
+    "tests/types.test.ts"
+  ]
+}

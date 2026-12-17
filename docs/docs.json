@@ -1,0 +1,79 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "MZRjs",
+  "colors": {
+    "primary": "#5865F2",
+    "light": "#7289DA",
+    "dark": "#4752C4"
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "icon": "rocket",
+            "expanded": true,
+            "pages": [
+              "index",
+              "quickstart",
+              "cli"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core & Global Utilities",
+            "icon": "cubes",
+            "expanded": true,
+            "pages": [
+              "api/time-async",
+              "api/strings-validation",
+              "api/objects-arrays",
+              "api/math-colors",
+              "api/security-generators"
+            ]
+          },
+          {
+            "group": "Node.js & Integrations",
+            "icon": "server",
+            "expanded": true,
+            "pages": [
+              "api/node-discord",
+              "api/turkish-tdk"
+            ]
+          }
+        ]
+      }
+    ],
+    "global": {
+      "anchors": [
+        {
+          "anchor": "Main Page",
+          "href": "https://www.mzrdev.com",
+          "icon": "house"
+        },
+        {
+          "anchor": "Community",
+          "href": "https://discord.gg/ktVdQYrtXF",
+          "icon": "discord"
+        },
+        {
+          "anchor": "NPM Module",
+          "href": "https://www.npmjs.com/package/mzrjs",
+          "icon": "npm"
+        },
+        {
+          "anchor": "GitHub",
+          "href": "https://github.com/MZRCode/mzrjs",
+          "icon": "github"
+        }
+      ]
+    }
+  }
+}
