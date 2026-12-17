@@ -1,6 +1,6 @@
 <div align="center">
   <p>
-    <a href="#"><img width="460" src="https://www.mzrdev.com/modules/MZRjs.png" alt="MZRjs"></a>
+    <a href="https://js.mzrdev.com/" target="_blank"><img width="460" src="https://www.mzrdev.com/modules/MZRjs.png" alt="MZRjs"></a>
   </p>
   <p>
     <strong>Zero-dependency JavaScript &amp; Node.js utility toolkit.</strong><br>
@@ -17,6 +17,7 @@
   <p>
     <img src="https://img.shields.io/npm/v/mzrjs?style=for-the-badge" alt="Version">
     <img src="https://img.shields.io/npm/l/mzrjs?style=for-the-badge" alt="License">
+    <a href="https://js.mzrdev.com/" target="_blank"><img alt="Docs" src="https://img.shields.io/badge/Docs-js.mzrdev.com-5865F2?style=for-the-badge"></a>
     <a href="https://discord.gg/ktVdQYrtXF" target="_blank"><img alt="Discord" src="https://img.shields.io/badge/Discord-%20Support%20Server-7289da?style=for-the-badge&logo=discord"></a>
   </p>
 </div>
@@ -38,7 +39,7 @@ import { ms, timestamp } from 'mzrjs/time';
 import { pick, get, set } from 'mzrjs/object';
 ```
 
-> **Subpaths available:** `mzrjs/time`, `mzrjs/async`, `mzrjs/string`, `mzrjs/math`, `mzrjs/object` &middot; **CLI:** `npx mzrjs --help` &middot; **Docs:** [`docs/`](docs/index.mdx) (Mintlify)
+> **Subpaths available:** `mzrjs/time`, `mzrjs/async`, `mzrjs/string`, `mzrjs/math`, `mzrjs/object` &middot; **CLI:** `npx mzrjs --help` &middot; **Docs:** [js.mzrdev.com](https://js.mzrdev.com/)
 
 ---
 

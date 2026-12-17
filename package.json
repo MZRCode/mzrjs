@@ -7,7 +7,7 @@
   },
   "deprecated": false,
   "description": "A zero-dependency global JavaScript & Discord.js utility library",
-  "homepage": "https://github.com/MZRCode/mzrjs#readme",
+  "homepage": "https://js.mzrdev.com/",
   "keywords": [
     "js",
     "javascript",
@@ -112,5 +112,5 @@
     "type": "git",
     "url": "git+https://github.com/MZRCode/mzrjs.git"
   },
-  "version": "1.2.0"
+  "version": "1.2.1"
 }
